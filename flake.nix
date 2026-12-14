@@ -15,23 +15,27 @@
     # devShells/formatter/overlays output table from one mkPackageFlake call
     # below, instead of hand-rolling each of them.
     cl-nix-forge = {
-      url = "github:nerima-lisp/cl-nix-forge/v0.5.0";
+      url = "github:nerima-lisp/cl-nix-forge/v0.8.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.orgsite.follows = "orgsite";
+    };
+
+    # Renders docs/src/ into the published site and validates every link and
+    # nav entry, so a broken link or an unlisted page is a build failure.
+    orgsite = {
+      url = "github:nerima-lisp/orgsite/v0.1.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # Runtime dependency: calendar/time-zone handling for
     # rotating-file-handler's date-bucket derivation. Pinned to the tag
     # matching cl-log-kit.asd's (:version "cl-date-kit" "0.2.0") floor.
-    # `cl-nix-forge.follows` keeps every sibling's dependency-ancestry
-    # bookkeeping (lib/core/dedup.nix) built by the SAME cl-nix-forge
-    # revision as this flake's own `lispDerivation` call; without it, two
-    # different revisions' `ancestry` shapes can disagree and
-    # `lib.core.dedup.ancestryWalker` fails with "attribute 'ancestry'
-    # missing" trying to walk a dependency's subtree built by the other one.
+    # Each sibling keeps its own pinned cl-nix-forge: they call
+    # `mkPackageFlake` with the docs arguments of that revision, so forcing
+    # them onto this flake's cl-nix-forge breaks their evaluation.
     cl-date-kit = {
       url = "github:nerima-lisp/cl-date-kit/v0.3.0";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.cl-nix-forge.follows = "cl-nix-forge";
     };
 
     # Runtime dependency: locks/condition-variables/atomic counters
@@ -41,7 +45,6 @@
     cl-concurrent-kit = {
       url = "github:nerima-lisp/cl-concurrent-kit/v0.5.0";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.cl-nix-forge.follows = "cl-nix-forge";
     };
 
     # Runtime dependency: directory listing/deletion/path-confinement for
@@ -50,7 +53,6 @@
     cl-host-kit = {
       url = "github:nerima-lisp/cl-host-kit/v0.3.1";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.cl-nix-forge.follows = "cl-nix-forge";
     };
 
     # Test framework, a check-only dependency (see cl-log-kit.asd's
@@ -58,7 +60,6 @@
     cl-weave = {
       url = "github:nerima-lisp/cl-weave/v1.3.0";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.cl-nix-forge.follows = "cl-nix-forge";
     };
 
     # Test-only: an independent JSON parser the json-handler specs use to
@@ -68,7 +69,6 @@
     cl-json-kit = {
       url = "github:nerima-lisp/cl-json-kit/v1.2.0";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.cl-nix-forge.follows = "cl-nix-forge";
     };
 
     # The structural-refactoring CLI contributors run by hand. Consumed only
@@ -90,6 +90,7 @@
       self,
       nixpkgs,
       cl-nix-forge,
+      orgsite,
       cl-date-kit,
       cl-concurrent-kit,
       cl-host-kit,
@@ -106,7 +107,7 @@
       # -- comes from this one list, so leaving aarch64-darwin out takes `nix
       # build` and `nix develop` off the development machine as well. That trade
       # was made on 2026-08-01 and reverted on 2026-08-02; aarch64-darwin carries
-      # no CI gate, which PACKAGE_STANDARD.md's "systems" section accepts
+      # no CI gate, which PACKAGE_STANDARD.org's "systems" section accepts
       # explicitly. aarch64-linux and x86_64-darwin are nobody's verification and
       # are not declared.
       systems = [
@@ -178,22 +179,10 @@
       # cannot drift apart.
       timeoutSeconds = 120;
 
-      # docs/mkdocs.yml + docs/src/, built with `--strict` so a broken link
-      # or a page missing from the nav is a build failure.
-      #
-      # The fileset used to also carry the top-level CHANGELOG.md, which
-      # docs/src/changelog.md snippet-included. Both files were abolished in
-      # the 2026-08-01 revision: the GitHub Release description is now the
-      # only canonical changelog, so there is nothing left to include and
-      # pymdownx.snippets is no longer configured.
-      docs = {
-        root = ./.;
-        fileset = lib.fileset.unions [
-          ./docs/mkdocs.yml
-          ./docs/src
-        ];
-        mkdocsYmlName = "docs/mkdocs.yml";
-      };
+      # docs/orgsite.org + docs/src/, rendered by orgsite so a broken link or
+      # a page missing from the nav is a build failure.
+      docs.root = ./docs;
+      docs.orgsite = orgsite;
 
       # ONE treefmt evaluation drives `nix fmt` and the `checks.formatting`
       # gate. `evalModule` is passed in rather than closed over so this
