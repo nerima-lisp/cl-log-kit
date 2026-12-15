@@ -34,7 +34,7 @@
     # `mkPackageFlake` with the docs arguments of that revision, so forcing
     # them onto this flake's cl-nix-forge breaks their evaluation.
     cl-date-kit = {
-      url = "github:nerima-lisp/cl-date-kit/v0.3.0";
+      url = "github:nerima-lisp/cl-date-kit/v1.2.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -43,7 +43,7 @@
     # lifecycle. Pinned to the tag matching cl-log-kit.asd's
     # (:version "cl-concurrent-kit" "0.1.0") floor.
     cl-concurrent-kit = {
-      url = "github:nerima-lisp/cl-concurrent-kit/v0.5.0";
+      url = "github:nerima-lisp/cl-concurrent-kit/v0.8.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -58,7 +58,7 @@
     # Test framework, a check-only dependency (see cl-log-kit.asd's
     # cl-log-kit/test system). Pinned to the tag matching the .asd floor.
     cl-weave = {
-      url = "github:nerima-lisp/cl-weave/v1.3.0";
+      url = "github:nerima-lisp/cl-weave/v1.7.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -74,7 +74,7 @@
     # The structural-refactoring CLI contributors run by hand. Consumed only
     # as an interactive devShell package, never as a Lisp dependency.
     paredit-cli = {
-      url = "github:nerima-lisp/paredit-cli/v1.5.0";
+      url = "github:nerima-lisp/paredit-cli/v1.7.5";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.treefmt-nix.follows = "treefmt-nix";
     };
